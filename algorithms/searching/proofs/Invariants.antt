@@ -1,17 +1,36 @@
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
 
-from Rattle.rattle_alg_searching.crate.given use find_first-given
+from Rattle.rattle_alg_searching.crate.given use find_first-given, is_sorted-given, lower_bound-given
 from Rattle.rattle_alg_searching.specs use NoMatchBefore
 from Prim.Native.Nat use suc, zero
 from RattleGenerated.Prelude use
     Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
     inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
     ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
-from native.List use get_elem?
+from native.List use get_elem?, get_or
 
 abbrev pub find_first {𝓁} : find_first-given {𝓁, _}
 find_first = record {
   loop-i = λ now. NoMatchBefore now.items.now now.key now.i;
   loop-i-measure = λ now. length now.items - now.i;
+}
+
+abbrev pub is_sorted {𝓁} : is_sorted-given {𝓁, _}
+is_sorted = record {
+  loop-i = λ now.
+      (1 ≤ now.i)
+      × (now.i ≤ length now.items.now)
+      × ((a b : ℕ) → a ≤ b → b < now.i → get_or now.items.now a 0 ≤ get_or now.items.now b 0);
+  loop-i-measure = λ now. length now.items - now.i;
+}
+
+abbrev pub lower_bound {𝓁} : lower_bound-given {𝓁, _}
+lower_bound = record {
+  loop-low = λ now.
+      (now.low ≤ now.high)
+      × (now.high ≤ length now.items.now)
+      × ((j : ℕ) → j < now.low → get_or now.items.now j 0 < now.key)
+      × ((j : ℕ) → now.high ≤ j → j < length now.items.now → now.key ≤ get_or now.items.now j 0);
+  loop-low-measure = λ now. now.high - now.low;
 }

@@ -3,15 +3,39 @@ mod proofs ⦃this_target : ThisTarget⦄ where
 
 from Rattle.core.specs.Lemmas.Auto use auto, with_elements
 from Rattle.rattle_alg_searching.crate.needs use find_first-returns-clause-miss-goal
+from Rattle.rattle_alg_searching.specs use IsFirstMatch, PartitionedAt
 from Prim.Native.Nat use suc, zero
 from RattleGenerated.Prelude use
     Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
     inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
     ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
-from native.List use elements, get_elem?
+from native.List use elements, get_elem?, get_elem?-eq-get_or, get_elem?-eq-none, get_or, lengths
 from std.List use append-nil, append_assoc
 
-pub ruleset default_tactic = (auto, with_elements, append-nil, append_assoc)
+-- Helper bridges between PartitionedAt (flat 3-tuple: .0, .1, .2) and binary_search hit/miss
+pub partitioned_first_match : (xs : List ℕ) (key idx : ℕ)
+    → PartitionedAt xs key idx
+    → get_elem? xs idx ≡ Some key
+    → IsFirstMatch xs key idx
+partitioned_first_match xs key idx part at_idx =
+    (at_idx, λ j lt eq_j.
+      let bound : j < length xs = grind (part.0, lt) in
+      grind (elements, get_elem?-eq-get_or xs 0 bound, part.1 j lt, eq_j))
+
+pub partitioned_miss : (xs : List ℕ) (key idx i : ℕ)
+    → PartitionedAt xs key idx
+    → (idx < length xs → get_or xs idx 0 ≢ key)
+    → ((j : ℕ) → idx ≤ j → j < length xs → get_or xs idx 0 ≤ get_or xs j 0)
+    → get_elem? xs i ≢ Some key
+partitioned_miss xs key idx i part ne_idx mono eq_i =
+    let in_len : i < length xs = grind (elements, get_elem?-eq-none xs, eq_i) in
+    let val_i : get_elem? xs i ≡ Some (get_or xs i 0) = get_elem?-eq-get_or xs 0 in_len in
+    grind (elements, lengths, part.0, part.1 i, part.2 idx, part.2 i, ne_idx, mono i, val_i, eq_i)
+
+pub ruleset default_tactic = (
+    auto, with_elements, elements, lengths, append-nil, append_assoc,
+    partitioned_first_match, partitioned_miss
+)
 
 pub find_first-returns-clause-miss {𝓁} : find_first-returns-clause-miss-goal {𝓁}
 find_first-returns-clause-miss known _ i found = grind (elements, known.loop-i.invariant i)

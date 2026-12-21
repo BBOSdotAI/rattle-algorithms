@@ -1,0 +1,67 @@
+#![targets("x86_64-linux")]
+
+#[total]
+pub fn gcd(mut a: u64, mut b: u64) -> u64
+    ensures { specs.IsGcd a b result }
+{
+    while b != 0 {
+        let r = a % b;
+        a = b;
+        b = r;
+    }
+    a
+}
+
+#[cfg(test)]
+mod tests {
+    use super::gcd;
+
+    fn oracle_gcd(a: u64, b: u64) -> u64 {
+        if a == 0 && b == 0 {
+            return 0;
+        }
+        let limit = if a > b { a } else { b };
+        let mut d = limit;
+        while d > 0 {
+            if a % d == 0 && b % d == 0 {
+                return d;
+            }
+            d -= 1;
+        }
+        1
+    }
+
+    #[test]
+    fn zero_conventions_and_boundaries() {
+        assert_eq!(gcd(0, 0), 0);
+        assert_eq!(gcd(42, 0), 42);
+        assert_eq!(gcd(0, 42), 42);
+        assert_eq!(gcd(1, 1), 1);
+        assert_eq!(gcd(u64::MAX, 0), u64::MAX);
+        assert_eq!(gcd(0, u64::MAX), u64::MAX);
+        assert_eq!(gcd(u64::MAX, u64::MAX), u64::MAX);
+        assert_eq!(gcd(u64::MAX, u64::MAX - 1), 1);
+    }
+
+    #[test]
+    fn fibonacci_worst_case_and_primes() {
+        // F_92 and F_93 maximize Euclidean division steps within u64
+        assert_eq!(gcd(7540113804746346429, 12200160415121876738), 1);
+        assert_eq!(gcd(12200160415121876738, 7540113804746346429), 1);
+        assert_eq!(gcd(1000000007, 1000000009), 1);
+        assert_eq!(gcd(2 * 3 * 5 * 7 * 11, 3 * 7 * 13 * 17), 21);
+    }
+
+    #[test]
+    fn exhaustive_0_to_100() {
+        let mut a = 0u64;
+        while a <= 100 {
+            let mut b = 0u64;
+            while b <= 100 {
+                assert_eq!(gcd(a, b), oracle_gcd(a, b));
+                b += 1;
+            }
+            a += 1;
+        }
+    }
+}

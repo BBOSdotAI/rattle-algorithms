@@ -1,0 +1,19 @@
+#![targets("x86_64-linux")]
+
+// Negative proof fixture: returns 1 on (0, 0) instead of 0.
+// Satisfies `1 | 0` and `1 | 0`, but AnTT MUST reject greatestness at `d = 0` (`0 | 0`, not `0 | 1`).
+
+#[total]
+pub fn gcd(mut a: u64, mut b: u64) -> u64
+    ensures { specs.IsGcd a b result }
+{
+    if a == 0 && b == 0 {
+        return 1;
+    }
+    while b != 0 {
+        let r = a % b;
+        a = b;
+        b = r;
+    }
+    a
+}

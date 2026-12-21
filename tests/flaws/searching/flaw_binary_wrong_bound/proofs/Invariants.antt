@@ -1,0 +1,17 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.flaw_searching_binary_wrong_bound.crate.given use lower_bound-given
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use List, length, ℕ, ◌-◌, ◌<◌, ◌≤◌
+from native.List use get_or
+
+abbrev pub lower_bound {𝓁} : lower_bound-given {𝓁, _}
+lower_bound = record {
+  loop-low = λ now.
+      (now.low ≤ now.high)
+      × (now.high ≤ length now.items.now)
+      × ((j : ℕ) → j < now.low → get_or now.items.now j 0 < now.key)
+      × ((j : ℕ) → now.high ≤ j → j < length now.items.now → now.key ≤ get_or now.items.now j 0);
+  loop-low-measure = λ now. now.high - now.low;
+}

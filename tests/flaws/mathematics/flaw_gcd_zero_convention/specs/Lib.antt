@@ -1,0 +1,11 @@
+from Prim.Native.Nat use suc, zero, ◌∣◌
+from RattleGenerated.Prelude use ℕ
+
+abbrev pub Divides : ℕ → ℕ → Type 0
+Divides d n = d ∣ n
+
+abbrev pub IsGcd : ℕ → ℕ → ℕ → Type 0
+IsGcd a b g =
+    (Divides g a)
+    × (Divides g b)
+    × ((d : ℕ) → Divides d a → Divides d b → Divides d g)

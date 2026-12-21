@@ -1,0 +1,13 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.flaw_math_gcd_zero_convention.crate.given use gcd-given
+from Rattle.flaw_math_gcd_zero_convention.specs use Divides
+from RattleGenerated.Prelude use ℕ, ◌↔◌
+
+abbrev pub gcd {𝓁} : gcd-given {𝓁, _}
+gcd = record {
+  loop-b = λ now.
+      (d : ℕ) → (Divides d now.a × Divides d now.b) ↔ (Divides d now.args.a × Divides d now.args.b);
+  loop-b-measure = λ now. now.b;
+}

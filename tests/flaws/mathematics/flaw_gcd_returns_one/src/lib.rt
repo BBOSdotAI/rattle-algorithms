@@ -1,0 +1,12 @@
+#![targets("x86_64-linux")]
+
+// Negative proof fixture: always returns 1 (satisfies divisibility on positive inputs, fails greatestness).
+// AnTT MUST reject `specs.IsGcd a b result`.
+
+#[total]
+pub fn gcd(a: u64, b: u64) -> u64
+    ensures { specs.IsGcd a b result }
+{
+    let _ = (a, b);
+    1
+}

@@ -3,10 +3,19 @@ from RattleGenerated.Prelude use
     Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
     inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
     ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
-from native.List use get_elem?
+from native.List use get_elem?, get_or
 
 abbrev pub NoMatchBefore : List ℕ → ℕ → ℕ → Type 0
 NoMatchBefore xs key limit = (j : ℕ) → j < limit → get_elem? xs j ≢ Some key
 
 abbrev pub IsFirstMatch : List ℕ → ℕ → ℕ → Type 0
 IsFirstMatch xs key idx = (get_elem? xs idx ≡ Some key) × NoMatchBefore xs key idx
+
+abbrev pub Sorted : List ℕ → Type 0
+Sorted xs = (i j : ℕ) → i ≤ j → j < length xs → get_or xs i 0 ≤ get_or xs j 0
+
+abbrev pub PartitionedAt : List ℕ → ℕ → ℕ → Type 0
+PartitionedAt xs key idx =
+    (idx ≤ length xs)
+    × ((j : ℕ) → j < idx → get_or xs j 0 < key)
+    × ((j : ℕ) → idx ≤ j → j < length xs → key ≤ get_or xs j 0)

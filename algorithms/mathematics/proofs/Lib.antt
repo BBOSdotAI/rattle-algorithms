@@ -1,0 +1,22 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.rattle_alg_mathematics.specs use Divides, IsGcd
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+from native.Nat use dvd-mod_iff, dvd-zero, dvd_refl, mod-lt
+
+pub gcd_zero_right : (a : ℕ) → IsGcd a 0 a
+gcd_zero_right a = (dvd_refl a, dvd-zero a, λ _ ha _. ha)
+
+pub euclid_divisors_iff : (d a b : ℕ) → (Divides d b × Divides d (a % b)) ↔ (Divides d a × Divides d b)
+euclid_divisors_iff d a b = (
+  λ both. ((dvd-mod_iff d both.0).0 both.1, both.0),
+  λ both. (both.1, (dvd-mod_iff d both.1).1 both.0),
+)
+
+pub ruleset default_tactic = (auto, dvd_refl, dvd-zero, mod-lt, gcd_zero_right, euclid_divisors_iff)

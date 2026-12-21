@@ -1,0 +1,14 @@
+from Prim.Native.Nat use suc, zero, ◌∣◌
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+
+abbrev pub Divides : ℕ → ℕ → Type 0
+Divides d n = d ∣ n
+
+abbrev pub IsGcd : ℕ → ℕ → ℕ → Type 0
+IsGcd a b g =
+    (Divides g a)
+    × (Divides g b)
+    × ((d : ℕ) → Divides d a → Divides d b → Divides d g)

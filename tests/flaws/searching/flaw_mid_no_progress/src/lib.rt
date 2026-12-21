@@ -1,0 +1,22 @@
+#![targets("x86_64-linux")]
+
+// Negative proof fixture: sets `low = mid` instead of `mid + 1`, causing non-termination when high == low + 1.
+// AnTT MUST reject `loop-low-measure` decrease under `#[total]`.
+
+#[total]
+pub fn lower_bound(items: &[u64], key: u64) -> usize
+    requires { specs.Sorted items.now }
+    ensures { specs.PartitionedAt items.now key result }
+{
+    let mut low = 0;
+    let mut high = items.len();
+    while low < high {
+        let mid = low + (high - low) / 2;
+        if items[mid] < key {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    low
+}

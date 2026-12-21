@@ -1,0 +1,22 @@
+#![targets("x86_64-linux")]
+
+// Negative proof fixture: uses `<=` (upper_bound) while claiming lower_bound's PartitionedAt.
+// AnTT MUST reject `j < result -> items[j] < key` when duplicates equal `key`.
+
+#[total]
+pub fn lower_bound(items: &[u64], key: u64) -> usize
+    requires { specs.Sorted items.now }
+    ensures { specs.PartitionedAt items.now key result }
+{
+    let mut low = 0;
+    let mut high = items.len();
+    while low < high {
+        let mid = low + (high - low) / 2;
+        if items[mid] <= key {
+            low = mid + 1;
+        } else {
+            high = mid;
+        }
+    }
+    low
+}
