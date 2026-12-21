@@ -1,0 +1,18 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.flaw_searching_last_match.crate.given use find_first-given
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], length, ℕ, ⊤, ◌-◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌
+from native.List use get_elem?
+
+-- Strong hit/miss invariant except missing NoMatchBefore so AnTT specifically rejects IsFirstMatch on duplicates.
+abbrev pub find_first {𝓁} : find_first-given {𝓁, _}
+find_first = record {
+  loop-i = λ now.
+      (now.i ≤ length now.items.now)
+      × ((idx : ℕ) → now.found ≡ Some idx → get_elem? now.items.now idx ≡ Some now.key)
+      × (now.found ≡ None → (j : ℕ) → j < now.i → get_elem? now.items.now j ≢ Some now.key);
+  loop-i-measure = λ now. length now.items - now.i;
+}

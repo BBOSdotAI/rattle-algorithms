@@ -1,0 +1,53 @@
+name: Verify Rattle Algorithms
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  RATTLE_COMMIT: 3237c1496bb7566637d2bacf51c67d8c984d4e56
+
+jobs:
+  static-soundness-lint:
+    name: Static Soundness Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run static soundness gates
+        run: bash ./scripts/audit-verdict.sh --static-only
+
+  cold-verdict-verify:
+    name: Cold-Cache Whole-Program Verification
+    needs: static-soundness-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # TODO(phase-1-bootstrap): pin immutable @sha256:<digest> once toolchain-image.yml publishes it.
+    container:
+      image: ghcr.io/bbosdotai/rattle-toolchain:3237c149
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify host, AVX2, RAM, and pinned upstream Rattle commit
+        run: |
+          set -euo pipefail
+          bash ./scripts/doctor.sh
+          actual="$(git -c safe.directory=/opt/rattle -C /opt/rattle rev-parse HEAD)"
+          if [ "$actual" != "${RATTLE_COMMIT}" ]; then
+            echo "::error::Container /opt/rattle commit (${actual}) != pinned ${RATTLE_COMMIT}"
+            exit 1
+          fi
+
+      - name: Run cold-cache whole-program Bazel verification tests
+        run: bazel test --disk_cache="" //algorithms/...
+
+      - name: Run full soundness audit (empty axioms + isolated flaw rejection)
+        run: bash ./scripts/audit-verdict.sh

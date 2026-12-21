@@ -1,0 +1,14 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "flaw_searching_always_none",
+    tags = ["manual"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "flaw_searching_always_none_test",
+    size = "small",
+    crate = ":flaw_searching_always_none",
+    tags = ["manual"],
+)

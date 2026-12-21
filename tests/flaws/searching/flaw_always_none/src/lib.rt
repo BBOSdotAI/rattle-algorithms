@@ -1,0 +1,15 @@
+#![targets("x86_64-linux")]
+
+// Negative proof fixture: returns None unconditionally without scanning.
+// AnTT MUST reject `ensures miss` completeness.
+
+ghost { from native.List use get_elem? as item_at };
+
+#[total]
+pub fn find_first(items: &[u64], key: u64) -> Option<usize>
+    ensures hit { (i : ℕ) → result ≡ Some i → specs.IsFirstMatch items.now key i }
+    ensures miss { result ≡ None → (i : ℕ) → item_at items.now i ≢ Some key }
+{
+    let _ = (items, key);
+    None
+}

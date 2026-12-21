@@ -1,0 +1,22 @@
+#![targets("x86_64-linux")]
+
+// Negative proof fixture: returns the LAST matching index instead of the FIRST.
+// AnTT MUST reject `ensures hit` (`specs.IsFirstMatch`) for duplicate inputs.
+
+ghost { from native.List use get_elem? as item_at };
+
+#[total]
+pub fn find_first(items: &[u64], key: u64) -> Option<usize>
+    ensures hit { (i : ℕ) → result ≡ Some i → specs.IsFirstMatch items.now key i }
+    ensures miss { result ≡ None → (i : ℕ) → item_at items.now i ≢ Some key }
+{
+    let mut i = 0;
+    let mut found = None;
+    while i < items.len() {
+        if items[i] == key {
+            found = Some(i);
+        }
+        i += 1;
+    }
+    found
+}
