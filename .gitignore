@@ -1,0 +1,20 @@
+# Bazel outputs (keep MODULE.bazel.lock tracked for reproducibility)
+/bazel-*
+/user.bazelrc
+
+# AnTT & temporary verification caches
+**/.cache/
+*.verdict.axioms.tmp
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*.log
+*.swp
+*.swo
+*~
+
+docs/journals/
+RATTLE_ALGORITHMS.md
+plans/
