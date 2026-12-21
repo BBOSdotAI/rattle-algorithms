@@ -1,0 +1,20 @@
+Rattle Algorithms
+Copyright 2026 Rattle Algorithms Contributors
+
+Rattle Algorithms is an independent open-source project and is not affiliated
+with, sponsored by, or endorsed by Anthropic PBC.
+
+This project builds upon and targets the Rattle language, AnTT proof assistant,
+and x86-64/Linux formal model developed by Anthropic PBC:
+  Upstream repository: https://github.com/anthropics/rattle
+  Pinned revision:     3237c1496bb7566637d2bacf51c67d8c984d4e56
+  Upstream notice:     Rattle — Copyright 2026 Anthropic PBC (Apache-2.0)
+
+Distributed toolchain container images containing the bootstrapped `build/rattle`
+binary preserve upstream license and attribution notices under /opt/rattle/licenses/:
+  - LICENSE           (Rattle Apache-2.0)
+  - NOTICE            (Rattle root attribution notice)
+  - NOTICE-RATTLE     (rattle/NOTICE)
+  - NOTICE-ANTT.md    (antt/NOTICE.md)
+  - LICENSE-MUSL      (rattle/bootstrap/LICENSE-MUSL)
+  - LICENSE-LIBUNWIND (rattle/bootstrap/LICENSE-LIBUNWIND)

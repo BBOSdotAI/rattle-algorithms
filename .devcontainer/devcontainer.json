@@ -1,0 +1,24 @@
+{
+  "name": "Rattle Algorithms (x86-64 Linux)",
+  "build": {
+    "dockerfile": "../docker/Toolchain.Dockerfile",
+    "context": "../docker"
+  },
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached",
+  "workspaceFolder": "/workspace",
+  "postCreateCommand": "bash ./scripts/doctor.sh",
+  "remoteEnv": {
+    "RATTLE_HOME": "/opt/rattle/rattle"
+  },
+  "customizations": {
+    "rattleAlgorithms": {
+      "pinnedUpstreamCommit": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+      "ghcrImagePinNote": "After toolchain-image.yml publishes an immutable digest, replace the build block above with image: ghcr.io/<lowercase-owner>/rattle-toolchain@sha256:<digest> so dev machines never trigger a 4-6h local Docker bootstrap."
+    },
+    "vscode": {
+      "extensions": [
+        "BazelBuild.vscode-bazel"
+      ]
+    }
+  }
+}

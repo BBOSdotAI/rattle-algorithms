@@ -1,0 +1,16 @@
+# Enforce LF line endings for Linux/WSL2 scripts, Bazel, Rattle, and AnTT sources.
+* text=auto eol=lf
+*.sh text eol=lf
+Dockerfile* text eol=lf
+*.Dockerfile text eol=lf
+*.rt text eol=lf
+*.antt text eol=lf
+*.bazel text eol=lf
+*.bzl text eol=lf
+MODULE.bazel* text eol=lf
+.bazelrc text eol=lf
+.bazelversion text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.md text eol=lf

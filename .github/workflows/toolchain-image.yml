@@ -1,0 +1,97 @@
+name: Build Rattle Toolchain Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner_label:
+        description: "x86-64-v3 (AVX2) Linux runner label with >= 32 GiB RAM"
+        required: false
+        default: "ubuntu-24.04-16core"
+        type: string
+  push:
+    tags:
+      - "toolchain-v*"
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  RATTLE_COMMIT: 3237c1496bb7566637d2bacf51c67d8c984d4e56
+
+jobs:
+  build-and-push:
+    runs-on: ${{ inputs.runner_label || 'ubuntu-24.04-16core' }}
+    # GitHub-hosted runners enforce a 360-min hard cap; self-hosted runners may exceed 360 min.
+    timeout-minutes: 360
+    steps:
+      - name: Preflight hardware check and OCI tag normalization
+        id: meta
+        run: |
+          set -euo pipefail
+          arch="$(uname -m)"
+          if [ "$arch" != "x86_64" ]; then
+            echo "::error::Rattle requires x86_64; runner is $arch"
+            exit 1
+          fi
+          if ! grep -qw avx2 /proc/cpuinfo; then
+            echo "::error::Rattle requires x86-64-v3 (AVX2); CPU lacks avx2 flag"
+            exit 1
+          fi
+          mem_mib="$(awk '/^MemTotal:/ { printf "%d", $2 / 1024 }' /proc/meminfo)"
+          disk_gib="$(df -BG --output=avail / | awk 'NR == 2 { gsub(/G/, "", $1); print $1 }')"
+          echo "Detected x86_64 + AVX2, MemTotal=${mem_mib} MiB, FreeDisk=${disk_gib} GiB, CPUs=$(nproc)"
+          if [ "${mem_mib:-0}" -lt 28000 ]; then
+            echo "::error::Bootstrap requires >= 32 GiB RAM (detected ${mem_mib} MiB). Select a >= 32 GiB runner."
+            exit 1
+          fi
+          if [ "${disk_gib:-0}" -lt 30 ]; then
+            echo "::error::Bootstrap + Docker build requires >= 30 GiB free disk (detected ${disk_gib} GiB)."
+            exit 1
+          fi
+
+          owner_lc="$(printf '%s' "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          short_sha="${RATTLE_COMMIT:0:8}"
+          ref_tag="$(printf '%s' "${GITHUB_REF_NAME}" | tr '/' '-' | tr -cd 'a-zA-Z0-9._-')"
+          image_name="ghcr.io/${owner_lc}/rattle-toolchain"
+          echo "image_name=${image_name}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${short_sha}" >> "$GITHUB_OUTPUT"
+          echo "ref_tag=${ref_tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push immutable toolchain image
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: docker
+          file: docker/Toolchain.Dockerfile
+          push: true
+          platforms: linux/amd64
+          build-args: |
+            RATTLE_COMMIT=${{ env.RATTLE_COMMIT }}
+          tags: |
+            ${{ steps.meta.outputs.image_name }}:${{ steps.meta.outputs.short_sha }}
+            ${{ steps.meta.outputs.image_name }}:${{ steps.meta.outputs.ref_tag }}
+
+      - name: Publish pinned digest summary
+        run: |
+          {
+            echo "## Rattle Toolchain Image Published"
+            echo ""
+            echo "- **Pinned Upstream Commit:** \`${RATTLE_COMMIT}\`"
+            echo "- **Immutable Digest Ref:** \`${{ steps.meta.outputs.image_name }}@${{ steps.push.outputs.digest }}\`"
+            echo ""
+            echo "Pin this exact digest in \`.devcontainer/devcontainer.json\` and \`.github/workflows/verify.yml\`."
+          } >> "$GITHUB_STEP_SUMMARY"
