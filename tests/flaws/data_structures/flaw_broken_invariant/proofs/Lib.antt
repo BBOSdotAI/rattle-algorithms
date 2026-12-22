@@ -1,0 +1,17 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto, with_elements
+from RattleGenerated.Prelude use List, [], ◌++◌, ◌∷◌
+from native.List use elements, lengths
+from std.List use Perm, append-nil, perm_middle
+use std.List.Perm
+from std.Path use subst
+
+pub perm_append_end : {A : Type 0} (value : A) (xs : List A)
+    → Perm (value ∷ xs) (xs ++ [ value ])
+perm_append_end value xs =
+    Perm.symm (subst (λ it. Perm (xs ++ [ value ]) (value ∷ it))
+      (append-nil xs) (perm_middle {a = value} xs []))
+
+pub ruleset default_tactic = (auto, with_elements, elements, lengths, perm_append_end)

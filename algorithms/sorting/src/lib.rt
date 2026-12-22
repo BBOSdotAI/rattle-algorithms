@@ -1,0 +1,136 @@
+#![targets("x86_64-linux")]
+
+ghost { from std.List use Perm };
+
+#[total]
+pub fn insertion_sort(items: &mut [u64])
+    ensures sorted { specs.Sorted items.new }
+    ensures perm { Perm items.old items.new }
+{
+    if items.len() < 2 {
+        return;
+    }
+    let mut i = 1;
+    while i < items.len() {
+        let mut j = i;
+        while j > 0 && items[j - 1] > items[j] {
+            let left = items[j - 1];
+            let right = items[j];
+            items[j - 1] = right;
+            items[j] = left;
+            j -= 1;
+        }
+        i += 1;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::insertion_sort;
+
+    fn oracle_is_sorted(items: &[u64]) -> bool {
+        if items.len() < 2 {
+            return true;
+        }
+        let mut i = 0;
+        while i < items.len() - 1 {
+            if items[i] > items[i + 1] {
+                return false;
+            }
+            i += 1;
+        }
+        true
+    }
+
+    fn count_occurrences(items: &[u64], target: u64) -> usize {
+        let mut count = 0usize;
+        let mut i = 0;
+        while i < items.len() {
+            if items[i] == target {
+                count = count.saturating_add(1);
+            }
+            i += 1;
+        }
+        count
+    }
+
+    fn oracle_same_multiset(orig: &[u64], sorted: &[u64]) -> bool {
+        if orig.len() != sorted.len() {
+            return false;
+        }
+        let mut i = 0;
+        while i < orig.len() {
+            let val = orig[i];
+            if count_occurrences(orig, val) != count_occurrences(sorted, val) {
+                return false;
+            }
+            i += 1;
+        }
+        true
+    }
+
+    #[test]
+    fn empty_singleton_and_boundaries() {
+        let mut empty: [u64; 0] = [];
+        insertion_sort(&mut empty);
+        assert!(oracle_is_sorted(&empty));
+
+        let mut single = [42u64];
+        insertion_sort(&mut single);
+        assert_eq!(single[0], 42);
+
+        let orig = [u64::MAX, 0, u64::MAX, 1, 0, 3, 1];
+        let mut work = [u64::MAX, 0, u64::MAX, 1, 0, 3, 1];
+        insertion_sort(&mut work);
+        assert!(oracle_is_sorted(&work));
+        assert!(oracle_same_multiset(&orig, &work));
+        assert_eq!(work[0], 0);
+        assert_eq!(work[6], u64::MAX);
+    }
+
+    #[test]
+    fn reverse_sorted_256_elements() {
+        let mut data = Vec::new();
+        let mut k = 0usize;
+        while k < 256 {
+            data.push((255 - k) as u64);
+            k += 1;
+        }
+        insertion_sort(data.as_mut_slice());
+        assert_eq!(data.len(), 256);
+        let slice = data.as_slice();
+        let mut i = 0usize;
+        while i < 256 {
+            assert_eq!(slice[i], i as u64);
+            i += 1;
+        }
+    }
+
+    #[test]
+    fn exhaustive_len_le_5_over_0_to_4() {
+        let totals = [1usize, 4, 16, 64, 256, 1024];
+        let mut len = 0usize;
+        while len <= 5 {
+            let total = totals[len];
+            let mut code = 0usize;
+            while code < total {
+                let mut orig = [0u64; 5];
+                let mut work = [0u64; 5];
+                let mut rem = code;
+                let mut idx = 0usize;
+                while idx < len {
+                    let v = (rem % 4) as u64;
+                    orig[idx] = v;
+                    work[idx] = v;
+                    rem /= 4;
+                    idx += 1;
+                }
+                insertion_sort(&mut work[..len]);
+                assert!(oracle_is_sorted(&work[..len]));
+                assert!(oracle_same_multiset(&orig[..len], &work[..len]));
+                code += 1;
+            }
+            len += 1;
+        }
+    }
+}

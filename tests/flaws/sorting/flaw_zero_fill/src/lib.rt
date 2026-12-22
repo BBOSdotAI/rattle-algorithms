@@ -1,0 +1,18 @@
+#![targets("x86_64-linux")]
+
+// Negative proof fixture: overwrites every element with 0.
+// Satisfies `specs.Sorted items.new`, MUST be rejected on `Perm items.old items.new`.
+
+ghost { from std.List use Perm };
+
+#[total]
+pub fn insertion_sort(items: &mut [u64])
+    ensures sorted { specs.Sorted items.new }
+    ensures perm { Perm items.old items.new }
+{
+    let mut i = 0;
+    while i < items.len() {
+        items[i] = 0;
+        i += 1;
+    }
+}

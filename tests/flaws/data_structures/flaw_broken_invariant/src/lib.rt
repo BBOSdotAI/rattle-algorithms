@@ -1,0 +1,30 @@
+#![targets("x86_64-linux")]
+
+// Negative proof fixture: pushes directly to the end of `data` without finding `lower_bound`.
+// Satisfies `Perm` and `len`, MUST be rejected on `ghost sorted: { specs.Sorted data }`.
+
+use std::marker::Model;
+
+ghost { from std.List use Perm };
+
+#[derive(Drop)]
+#[total]
+pub struct SortedVec {
+    data: Vec<u64>,
+    ghost sorted: { specs.Sorted data },
+}
+
+impl Model for SortedVec {
+    ghost Value = { List ℕ };
+    ghost SortedVec = { λ data. data };
+}
+
+impl SortedVec {
+    #[total]
+    pub fn insert(&mut self, value: u64)
+        ensures perm { Perm (value ∷ self.old) self.new }
+        ensures len { length self.new ≡ length self.old + 1 }
+    {
+        self.data.push(value);
+    }
+}

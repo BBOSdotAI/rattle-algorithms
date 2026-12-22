@@ -1,0 +1,17 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "flaw_ds_duplicate_drop",
+    tags = ["manual"],
+    deps = [
+        "//algorithms/searching:rattle_alg_searching",
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "flaw_ds_duplicate_drop_test",
+    size = "small",
+    crate = ":flaw_ds_duplicate_drop",
+    tags = ["manual"],
+)

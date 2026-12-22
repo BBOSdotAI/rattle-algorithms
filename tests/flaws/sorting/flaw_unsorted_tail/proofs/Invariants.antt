@@ -1,0 +1,30 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.flaw_sorting_unsorted_tail.crate.given use insertion_sort-given
+from Rattle.flaw_sorting_unsorted_tail.specs use PrefixSorted, PrefixSortedExceptAt
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+from std.List use Perm
+
+abbrev pub insertion_sort {𝓁} : insertion_sort-given {𝓁, _}
+insertion_sort = record {
+  loop-i = λ now.
+      (1 ≤ now.i)
+      × (now.i < length now.items.old)
+      × (length now.items.old ≡ length now.args.items.old)
+      × PrefixSorted now.items.old now.i
+      × Perm now.args.items.old now.items.old;
+  loop-i-measure = λ now. length now.items - now.i;
+  loop-j = λ now.
+      (1 ≤ now.i)
+      × (now.i + 1 < length now.items.old)
+      × (now.j ≤ now.i)
+      × (length now.items.old ≡ length now.args.items.old)
+      × PrefixSortedExceptAt now.items.old now.i now.j
+      × Perm now.args.items.old now.items.old;
+  loop-j-measure = λ now. now.j;
+}

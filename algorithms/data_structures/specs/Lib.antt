@@ -1,0 +1,1 @@
+pub from Rattle.rattle_alg_searching.specs use IsFirstMatch, NoMatchBefore, PartitionedAt, Sorted

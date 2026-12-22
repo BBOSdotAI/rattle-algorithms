@@ -1,0 +1,36 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto, with_elements
+from Rattle.flaw_ds_duplicate_drop.specs use PartitionedAt, Sorted
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+from native.List use elements, get_or, lengths, take-append-drop
+from std.List use Perm, perm_middle
+use std.List.Perm
+from std.Path use subst
+
+pub perm_insert_at : {A : Type 0} (idx : ℕ) (value : A) (xs : List A)
+    → Perm (value ∷ xs) (take idx xs ++ value ∷ drop idx xs)
+perm_insert_at idx value xs =
+    Perm.symm (subst (λ it. Perm (take idx xs ++ value ∷ drop idx xs) (value ∷ it))
+      (take-append-drop idx xs) (perm_middle {a = value} (take idx xs) (drop idx xs)))
+
+pub sorted_insert_at : (xs : List ℕ) (value idx : ℕ)
+    → Sorted xs
+    → PartitionedAt xs value idx
+    → Sorted (take idx xs ++ value ∷ drop idx xs)
+sorted_insert_at xs value idx sorted part i j le lt =
+    grind (
+      elements, lengths,
+      sorted i j, sorted i (j - 1), sorted (i - 1) (j - 1),
+      part.0, part.1 i, part.2 (j - 1),
+      le, lt
+    )
+
+pub ruleset default_tactic = (
+    auto, with_elements, elements, lengths, perm_insert_at, sorted_insert_at
+)
