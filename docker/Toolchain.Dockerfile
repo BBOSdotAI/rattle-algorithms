@@ -36,12 +36,16 @@ RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y \
     && rustup target add x86_64-unknown-linux-musl --toolchain "${RUST_TOOLCHAIN}" \
     && rustc --version && cargo --version
 
+# Lets notices.sh handle a locked crate version that was later yanked from crates.io.
+COPY notices-yanked-crates.patch /tmp/
+
 # Clone pinned upstream anthropics/rattle commit, bootstrap, smoke-test, collect notices, and purge caches
 RUN git init /opt/rattle \
     && git -C /opt/rattle remote add origin https://github.com/anthropics/rattle.git \
     && git -C /opt/rattle fetch --depth 1 origin "${RATTLE_COMMIT}" \
     && git -C /opt/rattle checkout --detach "${RATTLE_COMMIT}" \
     && test "$(git -C /opt/rattle rev-parse HEAD)" = "${RATTLE_COMMIT}" \
+    && git -C /opt/rattle apply /tmp/notices-yanked-crates.patch \
     && cd /opt/rattle/rattle \
     && ./bootstrap.sh \
     && test -x /opt/rattle/rattle/build/rattle \
