@@ -2,5 +2,49 @@ from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 
 from Rattle.core.specs.Lemmas.Auto use auto, with_elements
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound
+from Rattle.flaw_searching_binary_wrong_bound.crate.needs use lower_bound-loop-low-preserved-goal
+from Rattle.flaw_searching_binary_wrong_bound.specs use Sorted
+from RattleGenerated.Prelude use List, Some, inl, inr, length, ℕ, ◌+◌, ◌<◌, ◌≡◌, ◌≤◌
+from native.List use get_elem?, get_elem?-eq-get_or, get_or, lengths
 
 pub ruleset default_tactic = (auto, with_elements)
+
+-- Same proof as the real lower_bound, so only the seeded `<=` can make it fail.
+pub lb_left_part : (xs : List ℕ) (key mid v : ℕ)
+    → Sorted xs → get_elem? xs mid ≡ Some v → v < key
+    → (j : ℕ) → j < mid + 1 → get_or xs j 0 < key
+lb_left_part xs key mid v sorted at_mid lt j jlt =
+    let bound = at_bound xs mid at_mid in
+    let eq_mid = get_elem?-eq-get_or xs 0 bound in
+    grind (sorted j mid, at_mid, eq_mid, lt, jlt, bound)
+
+pub lb_right_part : (xs : List ℕ) (key mid v : ℕ)
+    → Sorted xs → get_elem? xs mid ≡ Some v → key ≤ v
+    → (j : ℕ) → mid ≤ j → j < length xs → key ≤ get_or xs j 0
+lb_right_part xs key mid v sorted at_mid le j mj jlt =
+    let bound = at_bound xs mid at_mid in
+    let eq_mid = get_elem?-eq-get_or xs 0 bound in
+    grind (sorted mid j, at_mid, eq_mid, le, mj, jlt)
+
+pub lower_bound-loop-low-preserved {𝓁} : lower_bound-loop-low-preserved-goal {𝓁}
+lower_bound-loop-low-preserved known =
+    let xs = known.args.items.now in
+    let key = known.args.key in
+    let inv = known.loop-low.invariant in
+    let mid = known.mid.result in
+    let v = known.element-items.value in
+    elim known.if-items-key.branch [
+      | inl way ↦ rw (way.low-is, way.high-is) (
+          grind (way.low.is, known.mid.is, known.loop-low-test.is),
+          inv.1,
+          λ j lt. lb_left_part xs key mid v known.requires known.element-items.is
+            way.if-items-key.is j (grind (lt, way.low.is)),
+          inv.3)
+      | inr way ↦ rw (way.low-is, way.high-is) (
+          grind (known.mid.is, known.loop-low-test.is),
+          grind (known.mid.is, known.loop-low-test.is, inv.1),
+          inv.2,
+          λ j mj jlt. lb_right_part xs key mid v known.requires known.element-items.is
+            way.if-items-key.is j mj jlt)
+    ]
