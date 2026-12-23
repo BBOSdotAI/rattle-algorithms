@@ -29,8 +29,10 @@ ACTIVE_TMP_BASE=""
 ACTIVE_TMP_LOG=""
 cleanup() {
   if [ -n "$ACTIVE_TMP_BASE" ] && [ -d "$ACTIVE_TMP_BASE" ]; then
-    (cd "$ROOT_DIR" && bazel --output_base="$ACTIVE_TMP_BASE" shutdown >/dev/null 2>&1) || true
-    rm -rf "$ACTIVE_TMP_BASE"
+    # Bazel leaves read-only files in an output base; expunge it before deleting the directory.
+    (cd "$ROOT_DIR" && bazel --output_base="$ACTIVE_TMP_BASE" clean --expunge >/dev/null 2>&1) || true
+    chmod -R u+w "$ACTIVE_TMP_BASE" 2>/dev/null || true
+    rm -rf "$ACTIVE_TMP_BASE" || true
   fi
   [ -n "$ACTIVE_TMP_LOG" ] && rm -f "$ACTIVE_TMP_LOG" || true
 }
@@ -113,7 +115,9 @@ while IFS= read -r fbuild; do
     ACTIVE_TMP_BASE="$(mktemp -d)"
     ACTIVE_TMP_LOG="$(mktemp)"
     set +e
-    (cd "$ROOT_DIR" && bazel --output_base="$ACTIVE_TMP_BASE" test --disk_cache="" "//${rel_pkg}:${ftarget}" >"$ACTIVE_TMP_LOG" 2>&1)
+    # --symlink_prefix=/ keeps isolated flaw builds from repointing the workspace bazel-* symlinks.
+    (cd "$ROOT_DIR" && bazel --output_base="$ACTIVE_TMP_BASE" test --disk_cache="" --symlink_prefix=/ \
+      "//${rel_pkg}:${ftarget}" >"$ACTIVE_TMP_LOG" 2>&1)
     rc=$?
     set -e
     log_text="$(cat "$ACTIVE_TMP_LOG" 2>/dev/null || true)"

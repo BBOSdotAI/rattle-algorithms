@@ -1,7 +1,7 @@
 #![targets("x86_64-linux")]
 
 // Negative proof fixture: silently skips inserting duplicate values.
-// Preserves `ghost sorted: { specs.Sorted data }`, MUST be rejected on `Perm` and `len`.
+// Preserves `ghost sorted: { specs.Sorted values }`, MUST be rejected on `Perm` and `len`.
 
 use rattle_alg_searching::lower_bound;
 use std::marker::Model;
@@ -11,13 +11,13 @@ ghost { from std.List use Perm };
 #[derive(Drop)]
 #[total]
 pub struct SortedVec {
-    data: Vec<u64>,
-    ghost sorted: { specs.Sorted data },
+    values: Vec<u64>,
+    ghost sorted: { specs.Sorted values },
 }
 
 impl Model for SortedVec {
     ghost Value = { List ℕ };
-    ghost SortedVec = { λ data. data };
+    ghost SortedVec = { λ values. values };
 }
 
 impl SortedVec {
@@ -26,10 +26,10 @@ impl SortedVec {
         ensures perm { Perm (value ∷ self.old) self.new }
         ensures len { length self.new ≡ length self.old + 1 }
     {
-        let idx = lower_bound(self.data.as_slice(), value);
-        if idx < self.data.len() && self.data.as_slice()[idx] == value {
+        let idx = lower_bound(self.values.as_slice(), value);
+        if idx < self.values.len() && self.values.as_slice()[idx] == value {
             return;
         }
-        self.data.insert(idx, value);
+        self.values.insert(idx, value);
     }
 }

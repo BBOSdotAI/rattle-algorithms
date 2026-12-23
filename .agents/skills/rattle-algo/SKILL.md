@@ -75,14 +75,23 @@ mod proofs ⦃this_target : ThisTarget⦄ where
 7. **`Model` + `ghost` invariants:**
    - Non-`Copy` structs are linear by default; add `#[derive(Drop)]` and `#[total]` on the struct.
    - `impl Model` uses `ghost Value = { ... };` and `ghost StructName = { λ field. ... };` (NOT `type Value` / `model`).
-   - Struct literals omit `ghost` fields (`SortedVec { data: Vec::new() }`); the compiler emits the invariant proof goal automatically.
+   - Struct literals omit `ghost` fields (`SortedVec { values: Vec::new() }`); the compiler emits the invariant proof goal automatically.
    - Private fields hide `ghost` invariants across crate boundaries; expose them on accessors (e.g., `SortedVec::as_slice` adds `ensures sorted { specs.Sorted result.now }`).
    - Re-export cross-crate specs (`pub from Rattle.rattle_alg_searching.specs use Sorted`) so predicates are definitionally identical (`refl`).
 8. **`#[cfg(test)]` proof obligations:**
    - Rattle still checks arithmetic overflow/underflow and slice bounds inside `#[test]` functions without user invariants.
    - Guard `if items.len() < 2 { return true; }` before `items.len() - 1`.
    - Use constant lookup arrays (`let totals = [1usize, 4, 16, 64, 256, 1024];`) instead of multiplying loop variables (`total *= 4`).
-   - Use `count = count.saturating_add(1)` for frequency counters and `let slice = data.as_slice(); slice[i]` after `assert_eq!(data.len(), N)`.
+   - Use `count = count.saturating_add(1)` for frequency counters and `let slice = v.as_slice(); slice[i]` after `assert_eq!(v.len(), N)`.
+9. **Reserved words and constructor names (seen in live builds):**
+   - `data` is reserved in AnTT, so it cannot name a struct field that a `ghost` clause mentions (use `values`).
+   - Binder names must not shadow constructors: `pos` is `ℤ`'s constructor, so `λ pos.` or a parameter named `pos` fails. Pattern constructors such as `inl`/`inr` must be imported.
+10. **Writing goals by hand when `default_tactic` stalls:**
+   - Copy the goal name from the build error (`<fn>-loop-low-preserved-goal`) and import it from `Rattle.<crate>.crate.needs`.
+   - Facts live on `known` (`known.loop-low.invariant`, `known.mid.is`, `known.element-items.is`, `known.requires`).
+   - Split a branch with `elim known.<if-name>.branch [ | inl way ↦ ... | inr way ↦ ... ]`; branch facts live on `way` (`way.low-is`, `way.if-items-key.is`).
+   - Rewrite a goal through `x.result ≡ ...` facts with `rw (way.low-is, way.high-is) (proof)`, then give the invariant as a flat tuple.
+   - Get bounds from `get_elem? xs i ≡ Some v` with `at_bound` (`Rattle.core.specs.Lemmas.Unsafe.Elements`).
 
 ## 3. Fast Proof & Audit Loop
 

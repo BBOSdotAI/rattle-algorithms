@@ -19,15 +19,15 @@ Upstream `anthropics/rattle` already proves linear search in `skills/rattle/SKIL
 
 ## `v0.1.0` Catalog & Verification Status
 
-> **Honest status notice:** Every `v0.1.0` crate below is currently `in_progress`. All 4 algorithm crates and 10 negative proof fixtures pass static soundness linting (`scripts/audit-verdict.sh --static-only`), while `#[cfg(test)]` runtime oracles and whole-program verdicts await cold-cache `bazel test --disk_cache="" //algorithms/...` and full `scripts/audit-verdict.sh` against the bootstrapped Rattle toolchain image. **No algorithm is labeled `verified` yet.**
+> **Status notice:** All 5 `v0.1.0` algorithms are `verified` on a locally bootstrapped toolchain (`build/rattle` sha256 `f33002fb…`, pinned upstream `3237c1496bb`): a clean cold-cache `bazel test --disk_cache="" //algorithms/...` passed 4/4 crates, and full `scripts/audit-verdict.sh` passed with 4 linked whole-program harnesses, zero axioms, and all 10 negative proof mutants rejected. GitHub CI ([verify.yml](.github/workflows/verify.yml)) has not verified the proofs: its static audit job passes, but the whole-program job fails at container pull because the GHCR toolchain image is not published. This local run is therefore an exception to the cold-cache CI requirement for `verified` in [the status policy](docs/VERIFICATION_AND_SETUP.md); see [CHANGELOG.md](CHANGELOG.md).
 
 | # | Algorithm | Crate | Status | Contract Card & Specs | Proofs | Flaw Mutants |
 |---|---|---|---|---|---|---|
-| 1 | `find_first` (+ `is_sorted`) | `rattle_alg_searching` | `in_progress` | [README](algorithms/searching/README.md) · [specs](algorithms/searching/specs/Lib.antt) | [proofs](algorithms/searching/proofs/Lib.antt) | [searching/](tests/flaws/searching/) (2 of 4) |
-| 2 | `lower_bound` (+ `binary_search`) | `rattle_alg_searching` | `in_progress` | [README](algorithms/searching/README.md) · [specs](algorithms/searching/specs/Lib.antt) | [proofs](algorithms/searching/proofs/Lib.antt) | [searching/](tests/flaws/searching/) (2 of 4) |
-| 3 | `gcd` (Euclidean) | `rattle_alg_mathematics` | `in_progress` | [README](algorithms/mathematics/README.md) · [specs](algorithms/mathematics/specs/Lib.antt) | [proofs](algorithms/mathematics/proofs/Lib.antt) | [mathematics/](tests/flaws/mathematics/) (2) |
-| 4 | `insertion_sort` | `rattle_alg_sorting` | `in_progress` | [README](algorithms/sorting/README.md) · [specs](algorithms/sorting/specs/Lib.antt) | [proofs](algorithms/sorting/proofs/Lib.antt) | [sorting/](tests/flaws/sorting/) (2) |
-| 5 | `SortedVec` (`Model` + `ghost`) | `rattle_alg_data_structures` | `in_progress` | [README](algorithms/data_structures/README.md) · [specs](algorithms/data_structures/specs/Lib.antt) | [proofs](algorithms/data_structures/proofs/Lib.antt) | [data_structures/](tests/flaws/data_structures/) (2) |
+| 1 | `find_first` (+ `is_sorted`) | `rattle_alg_searching` | `verified` | [README](algorithms/searching/README.md) · [specs](algorithms/searching/specs/Lib.antt) | [proofs](algorithms/searching/proofs/Lib.antt) | [searching/](tests/flaws/searching/) (2 of 4) |
+| 2 | `lower_bound` (+ `binary_search`) | `rattle_alg_searching` | `verified` | [README](algorithms/searching/README.md) · [specs](algorithms/searching/specs/Lib.antt) | [proofs](algorithms/searching/proofs/Lib.antt) | [searching/](tests/flaws/searching/) (2 of 4) |
+| 3 | `gcd` (Euclidean) | `rattle_alg_mathematics` | `verified` | [README](algorithms/mathematics/README.md) · [specs](algorithms/mathematics/specs/Lib.antt) | [proofs](algorithms/mathematics/proofs/Lib.antt) | [mathematics/](tests/flaws/mathematics/) (2) |
+| 4 | `insertion_sort` | `rattle_alg_sorting` | `verified` | [README](algorithms/sorting/README.md) · [specs](algorithms/sorting/specs/Lib.antt) | [proofs](algorithms/sorting/proofs/Lib.antt) | [sorting/](tests/flaws/sorting/) (2) |
+| 5 | `SortedVec` (`Model` + `ghost`) | `rattle_alg_data_structures` | `verified` | [README](algorithms/data_structures/README.md) · [specs](algorithms/data_structures/specs/Lib.antt) | [proofs](algorithms/data_structures/proofs/Lib.antt) | [data_structures/](tests/flaws/data_structures/) (2) |
 
 ## 5-Minute Quickstart (Linux & Windows WSL2)
 

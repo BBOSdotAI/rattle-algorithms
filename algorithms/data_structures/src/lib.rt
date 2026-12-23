@@ -9,13 +9,13 @@ ghost { from std.List use Perm };
 #[derive(Drop)]
 #[total]
 pub struct SortedVec {
-    data: Vec<u64>,
-    ghost sorted: { specs.Sorted data },
+    values: Vec<u64>,
+    ghost sorted: { specs.Sorted values },
 }
 
 impl Model for SortedVec {
     ghost Value = { List ℕ };
-    ghost SortedVec = { λ data. data };
+    ghost SortedVec = { λ values. values };
 }
 
 impl SortedVec {
@@ -23,21 +23,21 @@ impl SortedVec {
     pub fn new() -> Self
         ensures { result ≡ [] }
     {
-        SortedVec { data: Vec::new() }
+        SortedVec { values: Vec::new() }
     }
 
     #[total]
     pub fn len(&self) -> usize
         ensures { result ≡ length self.now }
     {
-        self.data.len()
+        self.values.len()
     }
 
     #[total]
     pub fn is_empty(&self) -> bool
         ensures { result ≡ eqb (length self.now) 0 }
     {
-        self.data.is_empty()
+        self.values.is_empty()
     }
 
     #[total]
@@ -45,7 +45,7 @@ impl SortedVec {
         ensures slice { result.now ≡ self.now }
         ensures sorted { specs.Sorted result.now }
     {
-        self.data.as_slice()
+        self.values.as_slice()
     }
 
     #[total]
@@ -53,7 +53,7 @@ impl SortedVec {
         ensures hit { (i : ℕ) → result ≡ Some i → specs.IsFirstMatch self.now key i }
         ensures miss { result ≡ None → (i : ℕ) → item_at self.now i ≢ Some key }
     {
-        binary_search(self.data.as_slice(), key)
+        binary_search(self.values.as_slice(), key)
     }
 
     #[total]
@@ -61,8 +61,8 @@ impl SortedVec {
         ensures perm { Perm (value ∷ self.old) self.new }
         ensures len { length self.new ≡ length self.old + 1 }
     {
-        let idx = lower_bound(self.data.as_slice(), value);
-        self.data.insert(idx, value);
+        let idx = lower_bound(self.values.as_slice(), value);
+        self.values.insert(idx, value);
     }
 }
 

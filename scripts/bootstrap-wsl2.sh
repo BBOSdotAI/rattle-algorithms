@@ -98,9 +98,17 @@ if [ ! -x "${RATTLE_ROOT}/rattle/build/rattle" ] || [ "$built_sha" != "${RATTLE_
 fi
 test -x "${RATTLE_ROOT}/rattle/build/rattle"
 
-# 5. Collect upstream notices & verify upstream cat smoke test
-echo "==> Collecting upstream notices and verifying //tests/programs/cat"
-(cd "${RATTLE_ROOT}/rattle" && ./bootstrap/notices.sh && printf 'hello\n' | bazel run --disk_cache="" //tests/programs/cat | grep -qx 'hello' && bazel clean --expunge)
+# 5. Collect upstream notices (best-effort for local use) & verify upstream cat smoke test
+# notices.sh resolves exact crate versions on crates.io, so a later yank breaks it; the compiler is unaffected.
+echo "==> Collecting upstream notices"
+notices_ok=1
+if ! (cd "${RATTLE_ROOT}/rattle" && ./bootstrap/notices.sh); then
+  notices_ok=0
+  echo "WARN: bootstrap/notices.sh failed (crates.io drift, e.g. a yanked crate). Local verification is unaffected;" >&2
+  echo "WARN: do not redistribute this toolchain until build/notices is collected." >&2
+fi
+echo "==> Verifying //tests/programs/cat"
+(cd "${RATTLE_ROOT}/rattle" && printf 'hello\n' | bazel run --disk_cache="" //tests/programs/cat | grep -qx 'hello' && bazel clean --expunge)
 
 # 6. Copy upstream license & attribution notices
 mkdir -p "${RATTLE_ROOT}/licenses"
@@ -111,7 +119,9 @@ cp "${RATTLE_ROOT}/antt/NOTICE.md" "${RATTLE_ROOT}/licenses/NOTICE-ANTT.md"
 cp "${RATTLE_ROOT}/rattle/bootstrap/LICENSE-MUSL" "${RATTLE_ROOT}/licenses/LICENSE-MUSL"
 cp "${RATTLE_ROOT}/rattle/bootstrap/LICENSE-LIBUNWIND" "${RATTLE_ROOT}/licenses/LICENSE-LIBUNWIND"
 rm -rf "${RATTLE_ROOT}/licenses/notices"
-cp -a "${RATTLE_ROOT}/rattle/build/notices" "${RATTLE_ROOT}/licenses/notices"
+if [ "$notices_ok" -eq 1 ]; then
+  cp -a "${RATTLE_ROOT}/rattle/build/notices" "${RATTLE_ROOT}/licenses/notices"
+fi
 
 # 7. Strip bootstrap intermediate stages and stale AnTT proof caches (THREAT_MODEL.md)
 mv "${RATTLE_ROOT}/rattle/build/rattle" "${RATTLE_ROOT}/rattle/.rattle-bin"

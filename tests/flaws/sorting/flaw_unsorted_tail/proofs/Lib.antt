@@ -2,9 +2,11 @@ from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 
 from Rattle.core.specs.Lemmas.Auto use auto, with_elements
-from Rattle.core.specs.Lemmas.Unsafe.Elements use swap_permutes
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, swap_permutes
+from Rattle.flaw_sorting_unsorted_tail.crate.needs use
+    insertion_sort-loop-i-preserved-goal, insertion_sort-loop-j-preserved-goal
 from Rattle.flaw_sorting_unsorted_tail.specs use PrefixSorted, PrefixSortedExceptAt
-from RattleGenerated.Prelude use List, Some, length, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌
+from RattleGenerated.Prelude use List, Some, inl, inr, length, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌
 from native.List use elements, get_elem?, get_elem?-eq-get_or, get_or, lengths, set
 from std.List use Perm
 use std.List.Perm
@@ -26,18 +28,18 @@ pub prefix_sorted_except_swap : (xs : List ℕ) (i j l r : ℕ)
     → get_elem? xs (j - 1) ≡ Some l → get_elem? xs j ≡ Some r → r < l
     → PrefixSortedExceptAt xs i j
     → PrefixSortedExceptAt (set (set xs (j - 1) r) j l) i (j - 1)
-prefix_sorted_except_swap xs i j l r pos jle ilt hl hr lt_rl inv =
+prefix_sorted_except_swap xs i j l r jpos jle ilt hl hr lt_rl inv =
     let jl : j < length xs = grind (jle, ilt) in
-    let jm1l : j - 1 < length xs = grind (pos, jle, ilt) in
+    let jm1l : j - 1 < length xs = grind (jpos, jle, ilt) in
     let eq_l : get_elem? xs (j - 1) ≡ Some (get_or xs (j - 1) 0) = get_elem?-eq-get_or xs 0 jm1l in
     let eq_r : get_elem? xs j ≡ Some (get_or xs j 0) = get_elem?-eq-get_or xs 0 jl in
     (λ a b le ble ane bne.
       grind (elements, lengths, with_elements,
              inv.0 a b, inv.0 a (j - 1), inv.0 (j - 1) b,
-             pos, jle, ilt, hl, hr, eq_l, eq_r, lt_rl, le, ble, ane, bne),
+             jpos, jle, ilt, hl, hr, eq_l, eq_r, lt_rl, le, ble, ane, bne),
      λ b ge ble.
       grind (elements, lengths, with_elements,
-             inv.1 b, pos, jle, ilt, hl, hr, eq_l, eq_r, lt_rl, ge, ble))
+             inv.1 b, jpos, jle, ilt, hl, hr, eq_l, eq_r, lt_rl, ge, ble))
 
 pub prefix_sorted_after_inner : (xs : List ℕ) (i j : ℕ)
     → j ≤ i → i < length xs
@@ -51,3 +53,45 @@ pub ruleset default_tactic = (
     auto, with_elements, elements, lengths, Perm.refl, perm_after_swap,
     prefix_sorted_except_entry, prefix_sorted_except_swap, prefix_sorted_after_inner
 )
+
+pub adjacent_ordered : (xs : List ℕ) (j a b : ℕ)
+    → get_elem? xs (j - 1) ≡ Some a → get_elem? xs j ≡ Some b → a ≤ b
+    → get_or xs (j - 1) 0 ≤ get_or xs j 0
+adjacent_ordered xs j a b at_a at_b le =
+    let eq_a = get_elem?-eq-get_or xs 0 (at_bound xs (j - 1) at_a) in
+    let eq_b = get_elem?-eq-get_or xs 0 (at_bound xs j at_b) in
+    grind (at_a, at_b, eq_a, eq_b, le)
+
+-- Loop invariants hold for this mutant; only `ensures sorted` must fail.
+pub insertion_sort-loop-j-preserved {𝓁} : insertion_sort-loop-j-preserved-goal {𝓁}
+insertion_sort-loop-j-preserved known =
+    let xs = known.loop-j.items in
+    let inv = known.loop-j.invariant in
+    rw known.j.is (
+      inv.0,
+      grind (lengths, inv.1),
+      grind (inv.2),
+      grind (lengths, inv.3),
+      prefix_sorted_except_swap xs known.loop-i.i known.loop-j.j
+        known.element-items.value known.element-items-2.value
+        known.if-j-gt0.is inv.2 (grind (inv.1)) known.element-items.is known.element-items-2.is
+        known.if-items-items.is inv.4,
+      perm_after_swap inv.5 known.element-items.is known.element-items-2.is)
+
+pub insertion_sort-loop-i-preserved {𝓁} : insertion_sort-loop-i-preserved-goal {𝓁}
+insertion_sort-loop-i-preserved known =
+    let xs = known.loop-j.items in
+    let inv = known.loop-j.invariant in
+    let stop : 0 < known.loop-j.j → get_or xs (known.loop-j.j - 1) 0 ≤ get_or xs known.loop-j.j 0 =
+      elim known.not-then-j-gt0.branch [
+        | inl way ↦ λ h. absurd (grind (h, way.if-j-gt0.is))
+        | inr way ↦ λ _. adjacent_ordered xs known.loop-j.j
+            way.element-items.value way.element-items-2.value
+            way.element-items.is way.element-items-2.is way.if-items-items.is
+      ] in
+    rw known.i.is (
+      grind (inv.0),
+      grind (inv.1),
+      inv.3,
+      prefix_sorted_after_inner xs known.loop-i.i known.loop-j.j inv.2 (grind (inv.1)) stop inv.4,
+      inv.5)
