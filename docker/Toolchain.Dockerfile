@@ -90,6 +90,7 @@ COPY --from=builder /usr/local/cargo/bin /usr/local/cargo/bin
 COPY --from=builder /opt/rattle /opt/rattle
 
 LABEL org.opencontainers.image.title="rattle-algorithms toolchain" \
+      org.opencontainers.image.source="https://github.com/BBOSdotAI/rattle-algorithms" \
       org.opencontainers.image.description="Pre-bootstrapped Anthropic Rattle + AnTT toolchain (cache-free multi-stage)" \
       org.opencontainers.image.licenses="Apache-2.0" \
       org.opencontainers.image.revision="${RATTLE_COMMIT}"

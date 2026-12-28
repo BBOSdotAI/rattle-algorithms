@@ -46,7 +46,7 @@ toolchain: `build/rattle` sha256 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992
   whole-program job fails at container pull because the GHCR toolchain image is not published. GitHub Free runners
   cannot bootstrap Rattle (16 GiB RAM, 6-hour job limit).
 - The image build patches upstream `notices.sh` (`docker/notices-yanked-crates.patch`) to read the yanked
-  `serde_core 1.0.229` from the locked fetch. The full image build has not been run yet.
+  `serde_core 1.0.229` from the locked fetch. The image was built and passed the CI steps locally on 2026-12-28.
 - A locally bootstrapped toolchain must not be redistributed until `bootstrap/notices.sh` collects third-party notices.
 - Proofs do not cover runtime complexity, stack or heap exhaustion, or the unaudited AnTT kernel and Rattle frontend
   (see `docs/VERIFICATION_AND_SETUP.md`).
