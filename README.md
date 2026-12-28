@@ -16,6 +16,8 @@ each with a machine-checked proof that it does what its contract says, for every
 
 > An independent community project, not affiliated with or endorsed by Anthropic PBC.
 
+**[Watch the algorithms run, invariant by invariant](https://bbosdotai.github.io/rattle-algorithms/)**, including the broken mutants.
+
 ## A taste
 
 This is ordinary-looking Rust with a contract attached:

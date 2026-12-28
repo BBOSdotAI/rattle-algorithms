@@ -55,6 +55,10 @@ The audit enforces most of these:
 
 The full list is in [AGENTS.md](AGENTS.md).
 
+## The website
+
+[site/](site/) is a Vite and React app. `npm ci`, then `npm run dev`, `npm test` and `npm run build`. Its visualizers re-enact each function in TypeScript: when you change a `.rt` file or a mutant, update the matching file in `site/src/traces/`. It follows the [88OS design guideline](https://branding.88os.ai/en/docs).
+
 ## Pull requests
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `test:`, `ci:`).

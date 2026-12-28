@@ -1,9 +1,12 @@
 name: Verify Rattle Algorithms
 
+# The website cannot change a proof, so it does not trigger the long verification run.
 on:
   push:
     branches: [main]
+    paths-ignore: ["site/**", ".github/workflows/pages.yml"]
   pull_request:
+    paths-ignore: ["site/**", ".github/workflows/pages.yml"]
 
 permissions:
   contents: read
