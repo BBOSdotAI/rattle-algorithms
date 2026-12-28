@@ -30,6 +30,10 @@ jobs:
     runs-on: ubuntu-latest
     # A local run in the image on 4 CPUs took 80 minutes, mostly the 10 isolated flaw builds.
     timeout-minutes: 180
+    # Container jobs default to sh, which has no pipefail.
+    defaults:
+      run:
+        shell: bash
     container:
       # Tag 3237c149, pinned by digest.
       image: ghcr.io/bbosdotai/rattle-toolchain@sha256:c07aebc9d56fc4f8f77bd213ec85f9d5a3055af4a411d12a344326e1bd781f11
