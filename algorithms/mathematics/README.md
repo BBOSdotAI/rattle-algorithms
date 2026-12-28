@@ -1,7 +1,7 @@
 # `rattle_alg_mathematics` — Safe-Rattle Number Theory Algorithms
 
 - **Bazel targets:** `//algorithms/mathematics:rattle_alg_mathematics`, `//algorithms/mathematics:rattle_alg_mathematics_test`
-- **Status:** `verified` *(cold-cache `bazel test` and full `scripts/audit-verdict.sh` passed on a locally bootstrapped toolchain, `build/rattle` sha256 `f33002fb…`; GitHub CI pending the GHCR image — see [CHANGELOG.md](../../CHANGELOG.md))*
+- **Status:** `verified` *(cold-cache `bazel test` and full `scripts/audit-verdict.sh` passed on a locally bootstrapped toolchain, `build/rattle` sha256 `f33002fb…`; current CI state is the badge in the [root README](../../README.md))*
 - **Source & proofs:** [src/lib.rt](src/lib.rt) · [specs/Lib.antt](specs/Lib.antt) · [proofs/Invariants.antt](proofs/Invariants.antt) · [proofs/Lib.antt](proofs/Lib.antt)
 
 ## 1. `gcd` ([src/lib.rt#L3-L13](src/lib.rt#L3-L13))

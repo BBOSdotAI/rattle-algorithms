@@ -2,7 +2,7 @@
 
 - **Bazel targets:** `//algorithms/data_structures:rattle_alg_data_structures`, `//algorithms/data_structures:rattle_alg_data_structures_test`
 - **Crate dependencies:** `//algorithms/searching:rattle_alg_searching`, `@rattle//library/std`
-- **Status:** `verified` *(cold-cache `bazel test` and full `scripts/audit-verdict.sh` passed on a locally bootstrapped toolchain, `build/rattle` sha256 `f33002fb…`; GitHub CI pending the GHCR image — see [CHANGELOG.md](../../CHANGELOG.md))*
+- **Status:** `verified` *(cold-cache `bazel test` and full `scripts/audit-verdict.sh` passed on a locally bootstrapped toolchain, `build/rattle` sha256 `f33002fb…`; current CI state is the badge in the [root README](../../README.md))*
 - **Source & proofs:** [src/lib.rt](src/lib.rt) · [specs/Lib.antt](specs/Lib.antt) · [proofs/Invariants.antt](proofs/Invariants.antt) · [proofs/Lib.antt](proofs/Lib.antt)
 
 ## 1. `SortedVec` ([src/lib.rt#L9-L67](src/lib.rt#L9-L67))

@@ -1,7 +1,7 @@
 # `rattle_alg_sorting` — Safe-Rattle Sorting Algorithms
 
 - **Bazel targets:** `//algorithms/sorting:rattle_alg_sorting`, `//algorithms/sorting:rattle_alg_sorting_test`
-- **Status:** `verified` *(cold-cache `bazel test` and full `scripts/audit-verdict.sh` passed on a locally bootstrapped toolchain, `build/rattle` sha256 `f33002fb…`; GitHub CI pending the GHCR image — see [CHANGELOG.md](../../CHANGELOG.md))*
+- **Status:** `verified` *(cold-cache `bazel test` and full `scripts/audit-verdict.sh` passed on a locally bootstrapped toolchain, `build/rattle` sha256 `f33002fb…`; current CI state is the badge in the [root README](../../README.md))*
 - **Source & proofs:** [src/lib.rt](src/lib.rt) · [specs/Lib.antt](specs/Lib.antt) · [proofs/Invariants.antt](proofs/Invariants.antt) · [proofs/Lib.antt](proofs/Lib.antt)
 
 ## 1. `insertion_sort` ([src/lib.rt#L5-L25](src/lib.rt#L5-L25))

@@ -1,87 +1,122 @@
+<div align="center">
+
 # Rattle Algorithms
 
-> **Algorithms you can prove.**
->
-> A community collection of fundamental algorithms and data structures implemented in **100% safe Rattle** (`#![targets("x86_64-linux")]`, per-fn `#[total]`, zero `unsafe`), paired with human-readable English ↔ AnTT Contract Cards, whole-program `rattle_test` harnesses, negative proof mutants, and exhaustive small-domain runtime oracles.
+**Algorithms you can prove.**
 
-- **Independent project:** Not affiliated with, sponsored by, or endorsed by Anthropic PBC.
-- **License & notices:** Apache-2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).
-- **Pinned upstream Rattle:** [`anthropics/rattle`](https://github.com/anthropics/rattle) @ `3237c1496bb7566637d2bacf51c67d8c984d4e56` (2026-12-17).
+Classic algorithms and data structures in 100% safe [Rattle](https://github.com/anthropics/rattle),<br>
+each with a machine-checked proof that it does what its contract says, for every input.
 
-## Why This Exists (Positioning vs `rattle/library/core`)
+[![Verify](https://github.com/BBOSdotAI/rattle-algorithms/actions/workflows/verify.yml/badge.svg)](https://github.com/BBOSdotAI/rattle-algorithms/actions/workflows/verify.yml)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
+[![Rattle @ 3237c149](https://img.shields.io/badge/rattle-3237c149-orange.svg)](https://github.com/anthropics/rattle/commit/3237c1496bb7566637d2bacf51c67d8c984d4e56)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-Upstream `anthropics/rattle` already proves linear search in `skills/rattle/SKILL.md` and production slice searching/sorting in `rattle/library/core`. However, `core` operates over raw-pointer `Layout` slots and stateful generic comparators (`O-Order`, `StaysSince`), making it difficult to read as an introduction or AI-verification reference.
+</div>
 
-`rattle-algorithms` focuses on two complementary niches:
+> An independent community project, not affiliated with or endorsed by Anthropic PBC.
 
-1. **Zero-`unsafe` Safe-Rattle Rosetta Stone (`v0.1.0`):** Short, self-contained proofs over concrete `u64`/`usize` types exercising all four safe-Rattle idioms (loop invariants, arithmetic/partition measures, `&mut` slice `Perm` sorting, and `Model` + `ghost` struct invariants).
-2. **Beyond-`core` Verified Catalog (`v0.2.0+`):** Number theory (`extended_gcd`), `merge_sort`, `RingBuffer`, `BinaryHeap`, `Union-Find`, `KMP`, graphs, generic `T: Ord` exemplars, and opt-in `-O3` refinement pairs.
+## A taste
 
-## `v0.1.0` Catalog & Verification Status
+This is ordinary-looking Rust with a contract attached:
 
-> **Status notice:** All 5 `v0.1.0` algorithms are `verified` on a locally bootstrapped toolchain (`build/rattle` sha256 `f33002fb…`, pinned upstream `3237c1496bb`): a clean cold-cache `bazel test --disk_cache="" //algorithms/...` passed 4/4 crates, and full `scripts/audit-verdict.sh` passed with 4 linked whole-program harnesses, zero axioms, and all 10 negative proof mutants rejected. GitHub CI ([verify.yml](.github/workflows/verify.yml)) has not verified the proofs: its static audit job passes, but the whole-program job fails at container pull because the GHCR toolchain image is not published. This local run is therefore an exception to the cold-cache CI requirement for `verified` in [the status policy](docs/VERIFICATION_AND_SETUP.md); see [CHANGELOG.md](CHANGELOG.md).
+```rust
+#[total]
+pub fn lower_bound(items: &[u64], key: u64) -> usize
+    requires { specs.Sorted items.now }
+    ensures { specs.PartitionedAt items.now key result }
+{
+    let mut low = 0;
+    let mut high = items.len();
+    while low < high {
+        let mid = low + (high - low) / 2;
+        if items[mid] < key {
+            low = mid + 1;
+        } else {
+            high = mid;
+        }
+    }
+    low
+}
+```
 
-| # | Algorithm | Crate | Status | Contract Card & Specs | Proofs | Flaw Mutants |
-|---|---|---|---|---|---|---|
-| 1 | `find_first` (+ `is_sorted`) | `rattle_alg_searching` | `verified` | [README](algorithms/searching/README.md) · [specs](algorithms/searching/specs/Lib.antt) | [proofs](algorithms/searching/proofs/Lib.antt) | [searching/](tests/flaws/searching/) (2 of 4) |
-| 2 | `lower_bound` (+ `binary_search`) | `rattle_alg_searching` | `verified` | [README](algorithms/searching/README.md) · [specs](algorithms/searching/specs/Lib.antt) | [proofs](algorithms/searching/proofs/Lib.antt) | [searching/](tests/flaws/searching/) (2 of 4) |
-| 3 | `gcd` (Euclidean) | `rattle_alg_mathematics` | `verified` | [README](algorithms/mathematics/README.md) · [specs](algorithms/mathematics/specs/Lib.antt) | [proofs](algorithms/mathematics/proofs/Lib.antt) | [mathematics/](tests/flaws/mathematics/) (2) |
-| 4 | `insertion_sort` | `rattle_alg_sorting` | `verified` | [README](algorithms/sorting/README.md) · [specs](algorithms/sorting/specs/Lib.antt) | [proofs](algorithms/sorting/proofs/Lib.antt) | [sorting/](tests/flaws/sorting/) (2) |
-| 5 | `SortedVec` (`Model` + `ghost`) | `rattle_alg_data_structures` | `verified` | [README](algorithms/data_structures/README.md) · [specs](algorithms/data_structures/specs/Lib.antt) | [proofs](algorithms/data_structures/proofs/Lib.antt) | [data_structures/](tests/flaws/data_structures/) (2) |
+In English: **given a sorted slice**, the result splits it so that everything before it is `< key` and everything from it on is `>= key`. `#[total]` means it also always terminates without panicking (stack and heap exhaustion [excluded](#what-a-proof-does-not-cover)).
 
-## 5-Minute Quickstart (Linux & Windows WSL2)
+Change `<` to `<=` and the proof is rejected. That exact mutant lives in [tests/flaws/](tests/flaws/searching/flaw_binary_wrong_bound/src/lib.rt).
 
-Rattle targets **Linux `x86-64-v3` (AVX2)** and requires `>= 16 GiB` RAM for daily development (`>= 32 GiB` RAM and 4–6 hours for a one-time `./bootstrap.sh` from source).
+## How it is checked
 
-**Windows contributors:** Always clone inside **WSL2 native Linux `ext4`** (for example `~/src/rattle-algorithms`). Never build under `/mnt/c/` or `/mnt/d/` (9P/drvfs causes severe Bazel I/O stalls and is rejected by `scripts/doctor.sh`).
+```mermaid
+flowchart LR
+    src["src/lib.rt<br/>safe Rattle"] --> test["rattle_test<br/>whole-program verdict"]
+    specs["specs/<br/>what must be true"] --> test
+    proofs["proofs/<br/>why it is true"] --> test
+    test --> audit["audit-verdict.sh<br/>no axioms, no bypass flags"]
+    flaws["tests/flaws/<br/>broken on purpose"] -- must be rejected --> audit
+    audit --> ci["CI, cold cache"]
+```
 
-### Option A: Pre-Bootstrapped GHCR Container / Devcontainer (Recommended)
+Every category also runs exhaustive small-input tests against a brute-force oracle, so a wrong specification has a chance to show itself.
 
-Currently [.github/workflows/verify.yml](.github/workflows/verify.yml) references the mutable tag `ghcr.io/bbosdotai/rattle-toolchain:3237c149`, while [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) uses a `"build"` block pointing to [docker/Toolchain.Dockerfile](docker/Toolchain.Dockerfile). Once [toolchain-image.yml](.github/workflows/toolchain-image.yml) publishes the immutable image digest, replace both with `"image": "ghcr.io/bbosdotai/rattle-toolchain@sha256:<digest>"` (so opening the devcontainer never triggers a 4–6h local Docker bootstrap), then open the workspace in the devcontainer or run:
+## Catalog
+
+| Algorithm | What is proved | Read more |
+|---|---|---|
+| `find_first` | Returns the **smallest** index holding the key; `None` means it is absent. | [card](algorithms/searching/README.md) · [proofs](algorithms/searching/proofs/Lib.antt) |
+| `is_sorted` | `true` exactly when the slice is sorted. | [card](algorithms/searching/README.md) · [proofs](algorithms/searching/proofs/Lib.antt) |
+| `lower_bound`, `binary_search` | On sorted input: the partition point, and the first occurrence or proof of absence. | [card](algorithms/searching/README.md) · [proofs](algorithms/searching/proofs/Lib.antt) |
+| `gcd` | Divides both inputs, and every common divisor divides it. | [card](algorithms/mathematics/README.md) · [proofs](algorithms/mathematics/proofs/Lib.antt) |
+| `insertion_sort` | Output is sorted **and** a permutation of the input. | [card](algorithms/sorting/README.md) · [proofs](algorithms/sorting/proofs/Lib.antt) |
+| `SortedVec` | Stays sorted by a type invariant; `insert` adds exactly the given element. | [card](algorithms/data_structures/README.md) · [proofs](algorithms/data_structures/proofs/Lib.antt) |
+
+Each card states the guarantee in plain English next to the exact AnTT clause, and lists what is not proved. Status terms are defined in the [verification policy](docs/VERIFICATION_AND_SETUP.md).
+
+## Quickstart
+
+You need x86-64 Linux with AVX2 and at least 16 GiB of RAM. On Windows, use WSL2 and clone onto its own `ext4` disk (never `/mnt/c` or `/mnt/d`).
+
+The prebuilt toolchain image saves a 4 to 6 hour compiler bootstrap:
 
 ```bash
+git clone https://github.com/BBOSdotAI/rattle-algorithms && cd rattle-algorithms
 docker run --rm -it -v "$PWD:/workspace" -w /workspace \
   ghcr.io/bbosdotai/rattle-toolchain:3237c149 bash
 ```
 
-### Option B: Local Native `ext4` Bootstrap (`>= 32 GiB` RAM)
+Then, inside the container:
 
 ```bash
-bash ./scripts/bootstrap-wsl2.sh
+bash ./scripts/doctor.sh                        # check the environment
+bazel test --disk_cache="" //algorithms/...     # check every proof (about 10 minutes on 4 CPUs)
+bash ./scripts/audit-verdict.sh                 # full soundness audit (over an hour)
 ```
 
-### Verify Locally
+VS Code users can instead reopen the folder in the [dev container](.devcontainer/devcontainer.json). To build the toolchain yourself (32 GiB of RAM), run `bash ./scripts/bootstrap-wsl2.sh`.
 
-```bash
-# 1. Preflight check: Linux x86-64, AVX2, native ext4, RAM, pinned /opt/rattle
-bash ./scripts/doctor.sh
+## Roadmap
 
-# 2. Cold-cache whole-program Bazel verification + runtime oracle tests
-bazel test --disk_cache="" //algorithms/...
+`v0.1.0` covers the four safe-Rattle proof idioms: loop invariants, termination measures, `&mut` permutation proofs, and `Model` + `ghost` type invariants. Next candidates:
 
-# 3. Full mechanical soundness gate (static linter, empty *.verdict.axioms, isolated flaw rejection)
-bash ./scripts/audit-verdict.sh
-```
+- `merge_sort`, `extended_gcd`
+- `RingBuffer`, `BinaryHeap`, Union-Find
+- KMP, graph algorithms, generic `T: Ord` versions
 
-Without a bootstrapped `/opt/rattle` toolchain yet, you can still run the static soundness gate:
+Upstream's `rattle/library/core` already has production-grade searching and sorting over raw pointers and generic comparators. This repository aims at something else: short, self-contained proofs that are easy to learn from.
 
-```bash
-bash ./scripts/audit-verdict.sh --static-only
-```
+## What a proof does not cover
 
-## Research Preview & Trusted Computing Base (TCB) Notice
+Rattle and AnTT are **unaudited, unmaintained research previews**. `verified` here does not certify:
 
-Upstream Rattle and AnTT are **unmaintained, unaudited research previews**. Even when an algorithm achieves `verified` status, the proof does **not** certify:
+- running time or constant-time behaviour;
+- freedom from stack overflow or out-of-memory aborts;
+- the correctness of the AnTT kernel, Rattle's compiler front end, Bazel, or your hardware.
 
-- Asymptotic runtime complexity or constant-time side-channel resistance.
-- Freedom from stack overflow (`SIGTRAP`) or heap exhaustion aborts (which vacuously satisfy `ensures` if hit at runtime; mitigated via concrete deep-input tests).
-- Soundness of AnTT's unaudited proof kernel, Rattle's trusted surface-to-MIR frontend lowering, Bazel, or CPU/kernel hardware fidelity.
+Do not treat this code as security-audited or production-certified.
 
-Do **not** treat this repository as security-audited or production-certified software.
+## Contributing
 
-## Documentation & AI Agent Kit
+New algorithms, better proofs and clearer explanations are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). If you use an AI coding agent, point it at [AGENTS.md](AGENTS.md) and the [proof cookbook](.agents/skills/rattle-algo/SKILL.md).
 
-- [docs/VERIFICATION_AND_SETUP.md](docs/VERIFICATION_AND_SETUP.md) — Verification policy, `THREAT_MODEL.md` gates, WSL2/Bazel setup, and 1-page AnTT Symbol Decoder.
-- [AGENTS.md](AGENTS.md) — Repository rules and proof loop for AI coding agents (Claude Code, Codex, Gemini).
-- [.agents/skills/rattle-algo/SKILL.md](.agents/skills/rattle-algo/SKILL.md) — Actionable Rattle/AnTT proof synthesis cookbook pinned to `3237c1496bb`.
-- [MODULE.bazel](MODULE.bazel) & [.bazelrc](.bazelrc) — Root `rules_rust` (`-Copt-level=3`, `--build-id=sha1`) and `/opt/rattle/rattle` override.
+## License
+
+Licensed under either of [Apache License 2.0](LICENSE-APACHE) or the [MIT license](LICENSE-MIT), at your option. Third-party notices are in [NOTICE](NOTICE).

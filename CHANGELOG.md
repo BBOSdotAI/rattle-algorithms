@@ -17,6 +17,7 @@ First verified catalog: five safe-Rattle algorithms over concrete `u64`/`usize`,
 - Static and live soundness gates: `scripts/audit-static.sh`, `scripts/audit-verdict.sh`.
 - Toolchain delivery: `docker/Toolchain.Dockerfile`, `scripts/bootstrap-wsl2.sh`, `scripts/doctor.sh`.
 - Docs: Contract Cards per crate, `docs/VERIFICATION_AND_SETUP.md`, `AGENTS.md`, `.agents/skills/rattle-algo/SKILL.md`.
+- `CONTRIBUTING.md`, a pull request template, and dual licensing under MIT OR Apache-2.0.
 
 ### Fixed (found by the first live verification run)
 
@@ -42,11 +43,12 @@ toolchain: `build/rattle` sha256 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992
 
 ### Known limitations
 
-- GitHub CI (`.github/workflows/verify.yml`) has not verified the proofs: the static audit job passes, but the
-  whole-program job fails at container pull because the GHCR toolchain image is not published. GitHub Free runners
-  cannot bootstrap Rattle (16 GiB RAM, 6-hour job limit).
+- GitHub CI (`.github/workflows/verify.yml`): the proof tests first passed on a GitHub-hosted runner on 2026-12-28;
+  the badge in `README.md` shows the current result of the whole workflow. GitHub Free runners cannot bootstrap
+  Rattle (16 GiB RAM, 6-hour job limit), so the toolchain image is built by hand.
 - The image build patches upstream `notices.sh` (`docker/notices-yanked-crates.patch`) to read the yanked
-  `serde_core 1.0.229` from the locked fetch. The image was built and passed the CI steps locally on 2026-12-28.
+  `serde_core 1.0.229` from the locked fetch. The image is public at
+  `ghcr.io/bbosdotai/rattle-toolchain:3237c149`.
 - A locally bootstrapped toolchain must not be redistributed until `bootstrap/notices.sh` collects third-party notices.
 - Proofs do not cover runtime complexity, stack or heap exhaustion, or the unaudited AnTT kernel and Rattle frontend
   (see `docs/VERIFICATION_AND_SETUP.md`).
